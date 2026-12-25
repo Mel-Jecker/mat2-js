@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mat2-js test page</title>
+<style>
+  :root { color-scheme: light dark; --line: light-dark(#ccc, #444); --soft: light-dark(#f5f5f5, #222); --bad: light-dark(#b00020, #ff8a8a); --good: light-dark(#176b2c, #7ddc93); }
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 60rem; margin: 2rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.5rem; margin: 0; }
+  #drop { display: block; margin: 1.5rem 0 1rem; padding: 2.5rem 1rem; border: 2px dashed var(--line); border-radius: 8px; text-align: center; cursor: pointer; }
+  #drop.over, #drop:focus-within { border-color: AccentColor; background: var(--soft); }
+  #drop input { display: block; margin: .75rem auto 0; max-width: 100%; }
+  .options { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; }
+  article { margin-top: 1.5rem; padding: 1rem; border: 1px solid var(--line); border-radius: 8px; }
+  article h2 { font-size: 1.1rem; margin: 0; overflow-wrap: anywhere; }
+  article h3 { font-size: 1rem; margin: 0 0 .25rem; }
+  .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1rem; margin-top: 1rem; }
+  .columns > * { min-width: 0; }
+  pre { margin: 0; padding: .75rem; max-height: 20rem; overflow: auto; background: var(--soft); border-radius: 6px; font-size: .8rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+  img { display: block; max-width: 100%; max-height: 14rem; margin-top: .5rem; }
+  .bad { color: var(--bad); }
+  .good { color: var(--good); }
+</style>
+</head>
+<body>
+<h1>mat2-js test page</h1>
+<p>Files are processed in this browser and never uploaded.</p>
+<p id="problem" class="bad" role="alert" hidden></p>
+
+<div class="options">
+  <label>PDF files:
+    <select id="pdfMode">
+      <option value="structure">keep the text</option>
+      <option value="flatten">turn pages into images</option>
+    </select>
+  </label>
+  <label>Unknown files in archives and documents:
+    <select id="unknownMembers">
+      <option value="abort">refuse to clean</option>
+      <option value="omit">remove them</option>
+      <option value="keep">keep them as they are</option>
+    </select>
+  </label>
+</div>
+
+<label id="drop">Drop files here, or choose some
+  <input type="file" id="files" multiple>
+</label>
+<main id="results"></main>
+
+<script src="../dist/global/mat2.min.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+
+// Metadata comes from untrusted files: only ever insert it as text
+function add(parent, tag, text = '', className = '') {
+  const element = document.createElement(tag);
+  element.textContent = text;
+  element.className = className;
+  parent.append(element);
+  return element;
+}
+
+const size = (bytes) => bytes < 1024 ? `${bytes} B` : bytes < 1048576 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1048576).toFixed(1)} MB`;
+
+function column(parent, title, file, metadata) {
+  const div = add(parent, 'div');
+  add(div, 'h3', `${title} (${size(file.size)})`);
+  if (Object.keys(metadata).length) add(div, 'pre', JSON.stringify(metadata, null, 2));
+  else add(div, 'p', 'No metadata found', 'good');
+  if (file.type.startsWith('image/')) {
+    const image = document.createElement('img');
+    image.alt = '';
+    image.onload = image.onerror = () => URL.revokeObjectURL(image.src);
+    image.src = URL.createObjectURL(file);
+    div.append(image);
+  }
+}
+
+async function handle(file, options) {
+  const card = document.createElement('article');
+  $('results').prepend(card);
+  add(card, 'h2', file.name);
+  const status = add(card, 'p', 'Working…');
+  const columns = add(card, 'div', '', 'columns');
+  try {
+    const before = await Mat2.inspect(file);
+    column(columns, 'Before', file, before.metadata);
+    const cleaned = await Mat2.clean(file, options);
+    const after = await Mat2.inspect(cleaned.file);
+    column(columns, 'After', cleaned.file, after.metadata);
+    for (const warning of cleaned.warnings) add(card, 'p', `Note: ${warning}`);
+    status.textContent = `Cleaned (${cleaned.format}). `;
+    const link = add(status, 'a', 'Download the cleaned file');
+    link.href = URL.createObjectURL(cleaned.file);
+    link.download = cleaned.file.name;
+  } catch (error) {
+    status.className = 'bad';
+    status.textContent = `Not cleaned: ${error.message}${error.code ? ` (${error.code})` : ''}`;
+    console.error(error);
+  }
+}
+
+async function handleAll(files) {
+  const options = { pdfMode: $('pdfMode').value, unknownMembers: $('unknownMembers').value };
+  for (const file of files) await handle(file, options);
+}
+
+function problem(text) {
+  $('problem').textContent = text;
+  $('problem').hidden = false;
+}
+
+if (!window.Mat2) problem('The library isn’t built yet: run “npm run demo”.');
+else if (location.protocol === 'file:') problem('PDF files can’t be processed when this page is opened directly from the disk: run “npm run demo” instead.');
+
+$('files').addEventListener('change', (event) => {
+  const files = [...event.target.files];
+  event.target.value = '';
+  handleAll(files);
+});
+// On the whole page, so that missing the drop zone doesn't open the file
+addEventListener('dragover', (event) => { event.preventDefault(); $('drop').classList.add('over'); });
+addEventListener('dragleave', (event) => { if (!event.relatedTarget) $('drop').classList.remove('over'); });
+addEventListener('drop', (event) => {
+  event.preventDefault();
+  $('drop').classList.remove('over');
+  handleAll([...event.dataTransfer.files]);
+});
+</script>
+</body>
+</html>

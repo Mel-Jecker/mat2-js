@@ -1,0 +1,45 @@
+{
+  "name": "mat2-js",
+  "version": "0.1.0",
+  "description": "Read and remove file metadata in the browser. A JavaScript rewrite of mat2.",
+  "keywords": ["metadata", "exif", "privacy", "anonymisation", "mat2", "browser"],
+  "license": "LGPL-3.0-or-later",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./global": "./dist/global/mat2.min.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "demo": "npm run build && echo 'Open http://127.0.0.1:8123/demo/' && esbuild --servedir=. --serve=127.0.0.1:8123",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:browser": "npm run build && node tests/browser/run.mjs"
+  },
+  "devDependencies": {
+    "@cantoo/pdf-lib": "^2.11.1",
+    "@types/node": "^26.6.12",
+    "@xmldom/xmldom": "^0.9.12",
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
+    "pdfjs-dist": "^6.5.438",
+    "playwright": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

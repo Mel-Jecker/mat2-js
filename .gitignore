@@ -1,9 +1,6 @@
 .*
-*.pyc
-.coverage
-.eggs
-.mypy_cache/
-build
+!.github
+!.gitignore
+!.mailmap
 dist
-mat2.egg-info
-tags
+node_modules

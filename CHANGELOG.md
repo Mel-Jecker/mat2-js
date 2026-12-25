@@ -1,7 +1,7 @@
 # mat2-js 0.1.0 - unreleased
 
 - Rewrite in JavaScript, as a library for browsers
-- Add support for WebP, MOV, M4A, WMA and Opus
+- Add support for HEIC, WebP, MOV, M4A, WMA and Opus
 - Add support for Excel and PowerPoint files
 - Keep the text of PDF files by default
 - Keep the orientation and the colours of photos

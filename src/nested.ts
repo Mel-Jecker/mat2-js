@@ -14,7 +14,7 @@ export function makeSource(name: string, blob: Blob, data?: Uint8Array): Source 
 
 export const asPart = (data: Uint8Array): BlobPart => data as Uint8Array<ArrayBuffer>;
 
-const IMAGES = new Set(['jpeg', 'png', 'gif', 'webp']);
+const IMAGES = new Set(['jpeg', 'png', 'gif', 'webp', 'heic']);
 
 /** Embedded images are regularly stored with a wrong extension, or without any. */
 function memberFormat(name: string, data: Uint8Array): Format | undefined {

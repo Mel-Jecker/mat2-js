@@ -1,15 +1,10 @@
 import { concat, decodeText, describeBinary, fromLatin1, guard, latin1, startsWith, trimNul, u32be, viewOf } from '../binary';
+import { box, find, readBoxes, type Box } from '../boxes';
 import { CleaningError, InvalidFileError } from '../errors';
 import { inspectIcc, sanitizeIcc } from '../icc';
 import { checkAborted } from '../nested';
 import type { Context, Format, Metadata, Source } from '../types';
 import { add, readXmp } from '../xml';
-
-interface Box {
-  type: string;
-  /** Content, without its header */
-  data: Uint8Array;
-}
 
 interface TopBox {
   type: string;
@@ -28,36 +23,6 @@ const VISUAL_KEEP = new Set([
 const AUDIO_KEEP = new Set([
   'esds', 'wave', 'chan', 'chnl', 'dac3', 'dec3', 'dac4', 'dOps', 'dfLa', 'alac', 'btrt', 'srat', 'pcmC', 'mhaC', 'dapa',
 ]);
-
-function box(type: string, ...data: Uint8Array[]): Uint8Array {
-  const body = concat(data);
-  return concat([u32be(body.length + 8), fromLatin1(type), body]);
-}
-
-function readBoxes(b: Uint8Array, at = 0, tolerant = false): Box[] {
-  const view = viewOf(b);
-  const boxes: Box[] = [];
-  while (at + 8 <= b.length) {
-    let size = view.getUint32(at);
-    let header = 8;
-    if (size === 1) {
-      size = Number(view.getBigUint64(at + 8));
-      header = 16;
-    } else if (size === 0) {
-      if (tolerant) break; // QuickTime likes to use zeros as a terminator
-      size = b.length - at;
-    }
-    if (size < header || at + size > b.length) {
-      if (tolerant) break;
-      throw new RangeError('Box out of bounds');
-    }
-    boxes.push({ type: latin1(b, at + 4, at + 8), data: b.subarray(at + header, at + size) });
-    at += size;
-  }
-  return boxes;
-}
-
-const find = (boxes: Box[], type: string) => boxes.find((x) => x.type === type)?.data;
 
 function need(boxes: Box[], type: string): Uint8Array {
   const data = find(boxes, type);

@@ -72,7 +72,8 @@ function column(parent, title, file, metadata) {
   if (file.type.startsWith('image/')) {
     const image = document.createElement('img');
     image.alt = '';
-    image.onload = image.onerror = () => URL.revokeObjectURL(image.src);
+    image.onload = () => URL.revokeObjectURL(image.src);
+    image.onerror = () => { URL.revokeObjectURL(image.src); image.remove(); }; // HEIC is only displayed by Safari
     image.src = URL.createObjectURL(file);
     div.append(image);
   }

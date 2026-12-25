@@ -9,6 +9,15 @@ const CASES: [name: string, expected: Record<string, unknown>][] = [
   ['dirty.jpg', { Comment: 'Created with GIMP' }],
   ['rotated.jpg', { Make: 'Apple', Model: 'iPhone 15', GPSLatitude: 46.5191, GPSLongitude: -6.5668, 'dc:creator': 'John Doe', City: 'Lausanne' }],
   ['dirty.webp', { Make: 'Apple', 'dc:creator': 'John Doe', ProfileCopyright: expect.stringContaining('Apple') }],
+  ['dirty.heic', {
+    Make: 'Apple', GPSLatitude: 46.5191, GPSLongitude: -6.5668, 'dc:creator': 'John Doe', ThumbnailImage: '(embedded thumbnail)',
+    AuxiliaryImages: ['urn:com:apple:photo:2020:aux:hdrgainmap', 'urn:com:apple:photo:2018:aux:portraiteffectsmatte'],
+  }],
+  ['transparent.heic', { Software: 'Secret' }],
+  ['x265.heic', {
+    Encoder: expect.stringContaining('x265'), UserDescription: 'en Secret A secret description', ItemName: 'Secret name',
+    HandlerDescription: 'Secret software', EmbeddedVideo: expect.any(String), CreationTime: expect.any(String),
+  }],
   ['dirty.gif', { Comment: 'this is a test comment' }],
   ['animated.gif', { Comment: 'Secret' }],
   ['dirty.tiff', { Model: 'C7070WZ' }],

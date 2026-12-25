@@ -15,6 +15,16 @@ The orientation of photos is kept, since they would be displayed sideways
 without it. Colour profiles are kept too, but only the parts that are taking
 part in the conversion of colours: names, dates and identifiers are blanked.
 
+HEIC
+----
+
+Only the visible images are kept, with their tiles and their transparency. Their
+rotation is a property of the image, so the Exif block is entirely removed. So
+are thumbnails, depth maps, masks of people, HDR gain maps, embedded videos, and
+the texts that encoders are leaving in the compressed data. Removing the HDR gain
+map or a video adds a warning. Sequences of images without a main one aren't
+supported.
+
 PDF
 ---
 

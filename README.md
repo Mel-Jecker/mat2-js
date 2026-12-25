@@ -42,7 +42,7 @@ bundled or concatenated with other scripts, tell it where `dist/global` is:
 Mat2.configure({ baseUrl: 'https://example.com/wp-content/plugins/example/mat2/' });
 ```
 
-The core is about 70 KB gzipped, plus 250 KB for PDF files, and 800 KB to
+The core is about 75 KB gzipped, plus 250 KB for PDF files, and 800 KB to
 flatten them.
 
 # API
@@ -85,14 +85,14 @@ partially cleaned. All errors are extending `Mat2Error`, and have a `code`:
 
 | | |
 |---|---|
-| Images | JPEG, PNG, GIF, WebP, TIFF, BMP, PPM, SVG |
+| Images | JPEG, PNG, GIF, WebP, HEIC, TIFF, BMP, PPM, SVG |
 | Documents | PDF, DOCX, XLSX, PPTX, OpenDocument (ODT, ODS, ODP, ODG, …), EPUB |
 | Audio | MP3, FLAC, OGG (Vorbis and Opus), M4A |
 | Video | MP4, MOV, AVI, WMV |
 | Archives | ZIP, TAR, TAR.GZ |
 | Others | HTML, XHTML, CSS, NCX, torrent, plain text |
 
-HEIC, AVIF, WebM, RAR, `.tar.bz2`, `.tar.xz`, and the old binary formats of
+AVIF, WebM, RAR, `.tar.bz2`, `.tar.xz`, and the old binary formats of
 Microsoft Office aren't supported.
 
 # Limits
@@ -103,6 +103,8 @@ and what isn't. Notably:
 
 - The content itself isn't altered: neither faces on a picture, nor names in
   the text of a document.
+- HEIC photos lose their HDR version, depth map and embedded video: only what's
+  displayed by default is kept.
 - Watermarks and steganography aren't detected.
 - Encoders can leave their name inside of compressed audio and video.
 - This isn't a security sanitizer: scripts are kept in HTML, SVG and PDF files.

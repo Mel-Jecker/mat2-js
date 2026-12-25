@@ -10,20 +10,22 @@ const STRUCTURAL: RegExp[] = [
 const ALLOWED: Record<string, RegExp> = {
   jpg: /^(IFD0:Orientation|IFD0:YCbCrPositioning|ExifIFD:.*Version|ICC-header:|ICC_Profile:(Red|Green|Blue|Media|Chromatic|ProfileDesc|ProfileCopy))/,
   webp: /^(IFD0:Orientation|ICC-header:|ICC_Profile:(Red|Green|Blue|Media|Chromatic|ProfileDesc|ProfileCopy))/,
+  heic: /^(QuickTime:|Meta:|ICC-header:|ICC_Profile:(Red|Green|Blue|Media|Chromatic|ProfileDesc|ProfileCopy))/,
   tiff: /^IFD0:(SubfileType|Image|Bits|Compression|Photometric|Strip|Orientation|Samples|Rows|[XY]Resolution|ResolutionUnit|PlanarC)/,
   pdf: /^PDF:(PDFVersion|Linearized|PageCount|PageLayout|PageMode|EmbeddedImageFilter)/,
   wmv: /^ASF:/,
   mp4: /^(QuickTime|Track\d+|H264):/, mov: /^(QuickTime|Track\d+|H264):/, m4a: /^(QuickTime:|Track\d+:|iTunes:iTunSMPB$)/,
 };
 // Fields that are always there, but that should be empty
-const EMPTY = /(Date|FileID|Author|Artist|Title|Comment|Make|Model|Software|Creator|Vendor|CompressorName|HandlerDescription|Manufacturer|ProfileID|ProfileCopyright|ProfileDescription|Location|GPS|Encoder|Tool|MinorVersion|CodecName|CodecDescription)/;
+const EMPTY = /(Date|FileID|Author|Artist|Title|Comment|Make|Model|Software|Creator|Vendor|CompressorName|HandlerDescription|Manufacturer|ProfileID(?!C)|ProfileCopyright|ProfileDescription|Location|GPS|Encoder|Tool|MinorVersion|CodecName|CodecDescription)/;
 // The name of the MP3 encoder is needed by players, but not its version. The rest are binary fields.
 const isEmpty = (value: unknown) =>
   /^([\s0:.\-Z]*|1601:01:01 00:00:00Z)$/.test(String(value))
   || atob(/^base64:(.*)/.exec(String(value))?.[1] ?? '').startsWith('LAME     ');
 
 describe.runIf(hasExiftool).concurrent.each([
-  'dirty.jpg', 'rotated.jpg', 'dirty.png', 'dirty.webp', 'dirty.gif', 'animated.gif', 'dirty.tiff', 'dirty.bmp', 'dirty.ppm',
+  'dirty.jpg', 'rotated.jpg', 'dirty.png', 'dirty.webp', 'dirty.heic', 'transparent.heic', 'x265.heic',
+  'dirty.gif', 'animated.gif', 'dirty.tiff', 'dirty.bmp', 'dirty.ppm',
   'dirty.svg', 'dirty.pdf', 'dirty.mp3', 'dirty.flac', 'dirty.ogg', 'dirty.opus', 'dirty.mp4', 'dirty.mov', 'dirty.m4a', 'gapless.m4a',
   'pcm.mov', 'fragmented.mp4', 'fragmented_dash.mp4', 'dirty.avi', 'dirty.wmv',
 ])('exiftool: %s', (name) => {
@@ -63,9 +65,9 @@ it.runIf(hasExiftool)('keeps the gapless playback of sounds, but nothing more', 
 });
 
 it.runIf(hasExiftool)('keeps the orientation and the colours of photos', async () => {
-  for (const name of ['rotated.jpg', 'dirty.webp']) {
+  for (const name of ['rotated.jpg', 'dirty.webp', 'dirty.heic']) {
     const [before, after] = [await exiftool(fixture(name)), await exiftool(await cleaned(fixture(name)))];
-    expect(after['IFD0:Orientation']).toBe('Rotate 90 CW');
+    expect(after[name.endsWith('.heic') ? 'QuickTime:Rotation' : 'IFD0:Orientation']).toBe('Rotate 90 CW');
     for (const key of ['RedMatrixColumn', 'GreenMatrixColumn', 'BlueMatrixColumn', 'RedTRC', 'ChromaticAdaptation']) {
       expect(after[`ICC_Profile:${key}`]).toBeDefined();
       expect(after[`ICC_Profile:${key}`]).toEqual(before[`ICC_Profile:${key}`]);
@@ -100,4 +102,20 @@ it.runIf(hasTextutil)('gives documents that other software can open', async () =
     expect(before.trim()).not.toBe('');
     expect(await text(await cleaned(fixture(name)))).toBe(before);
   }
+});
+
+it.runIf(process.platform === 'darwin' && hasFfmpeg)('keeps HEIC photos identical for the decoder of Apple', async () => {
+  const pixels = (input: File) => onDisk(input, (path) => {
+    execFileSync('sips', ['-s', 'format', 'tiff', path, '--out', `${path}.tiff`], { stdio: 'ignore' });
+    return execFileSync('ffmpeg', ['-v', 'error', '-i', `${path}.tiff`, '-f', 'framemd5', '-']).toString();
+  });
+  for (const name of ['dirty.heic', 'transparent.heic', 'x265.heic']) {
+    expect(await pixels(await cleaned(fixture(name)))).toBe(await pixels(fixture(name)));
+  }
+});
+
+it('removes the traces of the encoder from HEIC photos', async () => {
+  const text = async (input: File) => Buffer.from(await input.arrayBuffer()).toString('latin1');
+  expect(await text(fixture('x265.heic'))).toMatch(/x265/);
+  expect(await text(await cleaned(fixture('x265.heic')))).not.toMatch(/x265|Secret|udes|crtt/);
 });

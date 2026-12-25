@@ -9,13 +9,14 @@ describe('files with a wrong extension', () => {
     ['dirty.mp3', 'clean.jpg'], ['dirty.torrent', 'clean.avi'], ['dirty.png', 'clean.tar'], ['dirty.png', 'clean.mp4'],
     ['dirty.png', 'clean.wmv'], ['dirty.png', 'clean.ogg'], ['dirty.png', 'clean.svg'], ['dirty.png', 'clean.css'],
     ['dirty.docx', 'clean.odt'], ['dirty.odt', 'clean.docx'], ['dirty.docx', 'clean.epub'], ['dirty.png', 'clean.ppm'],
+    ['dirty.png', 'clean.heic'], ['dirty.mp4', 'clean.heic'], ['dirty.heic', 'clean.mp4'],
   ])('refuses %s as %s', async (name, as) => {
     await expect(clean(fixture(name, as))).rejects.toThrow(InvalidFileError);
   });
 });
 
 it('refuses unsupported files', async () => {
-  for (const name of ['clean.py', 'noextension', 'photo.heic', 'archive.tar.bz2', '.txt.']) {
+  for (const name of ['clean.py', 'noextension', 'photo.avif', 'archive.tar.bz2', '.txt.']) {
     expect(isSupported(file(name, 'test'))).toBe(false);
     await expect(inspect(file(name, 'test'))).rejects.toThrow(UnsupportedFormatError);
     await expect(clean(file(name, 'test'))).rejects.toMatchObject({ code: 'unsupported-format' });
@@ -41,7 +42,7 @@ it.each(['embedded_corrupted.docx', 'embedded_corrupted.odt'])('shows metadata o
 
 it('fails properly on truncated and altered files', { timeout: 120000 }, async () => {
   const names = [
-    'dirty.jpg', 'rotated.jpg', 'dirty.png', 'dirty.gif', 'dirty.webp', 'dirty.tiff', 'dirty.bmp', 'dirty.ppm', 'dirty.docx',
+    'dirty.jpg', 'rotated.jpg', 'dirty.png', 'dirty.gif', 'dirty.webp', 'dirty.heic', 'x265.heic', 'dirty.tiff', 'dirty.bmp', 'dirty.ppm', 'dirty.docx',
     'dirty.odt', 'dirty.torrent', 'dirty.mp3', 'dirty.flac', 'dirty.ogg', 'dirty.opus', 'dirty.mov', 'fragmented.mp4', 'dirty.m4a',
     'dirty.avi', 'dirty.wmv', 'dirty.svg',
   ];

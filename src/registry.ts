@@ -4,6 +4,7 @@ import { bmp, ppm } from './formats/bitmap';
 import { css, html, ncx } from './formats/web';
 import { epub } from './formats/epub';
 import { gif } from './formats/gif';
+import { heic } from './formats/heic';
 import { jpeg } from './formats/jpeg';
 import { mp4 } from './formats/mp4';
 import { office } from './formats/office';
@@ -21,7 +22,7 @@ import { zip } from './formats/zip';
 import type { Format } from './types';
 
 export const FORMATS: Format[] = [
-  jpeg, png, gif, webp, tiff, bmp, ppm, svg, pdf,
+  jpeg, png, gif, webp, heic, tiff, bmp, ppm, svg, pdf,
   office, opendocument, epub,
   mp3, flac, ogg, mp4, avi, wmv,
   zip, tar, tarGz,

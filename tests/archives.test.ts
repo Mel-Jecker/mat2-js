@@ -140,3 +140,10 @@ describe('harmful archives', () => {
     await expect(clean(zip('a.zip', { '../a.txt': 'test' }))).rejects.toThrow(InvalidFileError);
   });
 });
+
+it('cleans HEIC photos in archives, and tells what was lost', async () => {
+  const input = zip('a.zip', { 'photo.heic': read('dirty.heic'), 'video.heic': read('x265.heic') });
+  const { file: out, warnings } = await clean(input);
+  expect((await inspect(out)).metadata).toEqual({});
+  expect(warnings).toEqual([expect.stringContaining('HDR'), expect.stringContaining('video')]);
+});
